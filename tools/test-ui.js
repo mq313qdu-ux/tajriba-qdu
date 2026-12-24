@@ -186,7 +186,7 @@ const CORRECT = { 'demo-l1': [2, 2, 1], 'demo-l2': [1, 3, 2] };
     const scoreDeadline = Date.now() + 5000;
     while (p.$('#finalScore').textContent !== '67%' && Date.now() < scoreDeadline) await p.sleep(50);
     assert.equal(p.$('#finalScore').textContent, '67%'); assert.equal(p.$('#rc').textContent, '2'); assert.equal(p.$('#rw').textContent, '1'); assert.equal(p.$('#rt').textContent, '3');
-    assert.equal(p.state().attempts.length, 1); assert.equal(Object.keys(p.state().sessions).length, 0); assert.ok(p.$('.results-meta').textContent.includes('⏱'));
+    assert.equal(p.state().attempts.length, 1); assert.equal(Object.keys(p.state().sessions).length, 0); assert.ok(p.$('.results-meta').textContent.includes('الوقت'));
     p.act('toggleReview'); assert.equal(p.$$('.review-q').length, 3); assert.equal(p.$$('.review-q.no').length, 1); assert.ok(p.$('.review-q.no .ex').textContent.length > 10);
     p.w.location.reload = () => {}; fin = p.storeDump();
   });

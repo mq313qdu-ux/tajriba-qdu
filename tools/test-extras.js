@@ -91,5 +91,20 @@ const right = (p) => { const s = p.w.QDU.Quiz.active(); return p.w.QDU.App.conte
     const p = await lec(3); assert.equal(p.$$('.x-clue').length, 1); p.act('qClue'); p.act('qClue'); assert.equal(p.$$('.x-clue').length, 3); ansIdx(p, right(p)); assert.equal(p.$$('.x-clue').length, 4); assert.ok(!p.$('[data-act="qClue"]'));
   });
   await t('location card shows after answering', async () => { const p = await lec(4); assert.ok(!p.$('.x-place')); ansIdx(p, right(p)); assert.equal(p.$$('.x-place > div').length, 3); });
+  await t('results preview: every tier renders its own look and saves nothing', async () => {
+    const p = await open('', null, null, 'production'); assert.equal(p.$$('[data-act="rsPreview"]').length, 4);
+    for (const [v, tier] of [['100', 'perfect'], ['92', 'excellent'], ['62', 'pass'], ['31', 'fail']]) {
+      p.w.location.hash = '#/results/demo-' + v; await p.sleep(30); assert.equal(p.$('.rs').dataset.tier, tier); assert.equal(p.$$('.rs-seg').length, 13); assert.equal(p.$$('.rs-seg.ok').length, +p.$('.rs-frac').textContent.split(' / ')[0]); assert.ok(!p.$('[data-act="retake"]'));
+    }
+    assert.equal(p.state().attempts.length, 0); assert.equal(p.w.__errors.length, 0);
+    p.w.location.hash = '#/results/demo-77'; await p.sleep(30); assert.equal(p.w.location.hash, '#/history');
+  });
+  await t('results: map opens the question, training starts with only the wrong ones, second attempt is compared', async () => {
+    const p = await lec(2); ansIdx(p, (right(p) + 1) % 4); while (p.w.QDU.Quiz.active()) { p.act('qNext'); if (p.w.QDU.Quiz.active()) ansIdx(p, right(p)); } await p.sleep(20);
+    assert.ok(!p.$('.rs-delta')); p.click(p.$$('.rs-dots button')[0]); assert.ok(!p.$('#reviewContainer').classList.contains('hidden')); assert.ok(p.$('#rq0').classList.contains('hit')); assert.ok(p.$('.review-q.no'));
+    p.act('retake'); await p.sleep(20); while (p.w.QDU.Quiz.active()) { ansIdx(p, right(p)); p.act('qNext'); } await p.sleep(20);
+    assert.equal(p.$('.rs').dataset.tier, 'perfect'); assert.ok(p.$('.rs-delta').textContent.includes('أعلى')); assert.ok(!p.$('[data-act="rsFix"]'));
+    p.w.location.hash = '#/results/' + p.state().attempts[0].id; await p.sleep(20); p.act('rsFix'); await p.sleep(20); assert.ok(p.counter().includes('1 من 1')); assert.equal(p.w.__errors.length, 0);
+  });
   console.log('\n' + pass + ' passed'); process.exit(process.exitCode || 0);
 })();
