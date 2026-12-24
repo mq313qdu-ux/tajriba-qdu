@@ -22,7 +22,7 @@
     fail: `<svg viewBox="0 0 140 140" aria-hidden="true">${defs('#fff1e6', '#ffb088', '#c2410c')}<path d="M14 46c20-8 40-6 56 6 16-12 36-14 56-6v66c-20-7-40-5-56 6-16-11-36-13-56-6z" fill="url(#eB)"/><path d="M22 42c18-6 34-4 48 6v60c-14-9-30-11-48-6z" fill="#fff7ed"/><path d="M118 42c-18-6-34-4-48 6v60c14-9 30-11 48-6z" fill="url(#eA)"/><path d="M32 57c10-2 19-1 28 3M32 71c10-2 19-1 28 3M32 85c10-2 19-1 28 3M108 57c-10-2-19-1-28 3M108 71c-10-2-19-1-28 3" fill="none" stroke="#c2410c" stroke-width="4" stroke-linecap="round" opacity=".55"/>${star(97, 24, 13, '#fde047')}</svg>`
   };
   const TIER = {
-    perfect: { name: 'الدرجة الكاملة', say: ['ولا غلطة وحدة! هذا شغل واحد فاهم المادة صح.', 'قفلتها قفلة نظيفة. عاشت إيدك!', 'كل الأسئلة صح، ما خليت شي للحظ.'] },
+    perfect: { name: 'الدرجة الكاملة', say: ['برافو عليك! مبهورين بمستواك، تستاهل كل درجة.', 'عاشت إيدك يا بطل! هذا تعبك، وبيّن بالنتيجة.', 'إبداع! شغلك يرفع الراس، وفخورين بيك.', 'الله عليك! مستوى يخبّل، كمّل بهذا الحماس.'] },
     excellent: { name: 'متفوق', say: ['مستوى عالي، باقيلك خطوة وتقفلها.', 'شغل مرتب كلش. راجع الغلط وتصير كاملة.', 'قريب كلش من الكاملة، كمّل بنفس النفس.'] },
     pass: { name: 'ناجح', say: ['أساسك زين، وشوية مراجعة ترفعك هواي.', 'ماشي صح. ركّز على أخطائك وارجع جرّب.', 'خوش بداية، المحاولة الجاية أعلى إن شاء الله.'] },
     fail: { name: 'تحتاج مراجعة', say: ['عادي، الغلط هنا أحسن من الغلط بالامتحان.', 'اقرا شرح أخطائك وارجع جرّب، راح تشوف الفرق.', 'كل سؤال غلطت بيه صار عندك شرحه، ابدي منه.'] }
@@ -35,6 +35,7 @@
     const items = qs.map((q, i) => ({ qid: q.id, lectureId: q.lectureId, text: q.text, options: q.options, correct: q.correct, choice: miss.has(i) ? (q.correct + 1) % q.options.length : q.correct, isCorrect: !miss.has(i), explanation: '' }));
     return { id, preview: true, title: 'معاينة شكل النتيجة', kind: 'preview', correct: ok, wrong: qs.length - ok, total: qs.length, pct: U.pct(ok, qs.length), durationMs: 312000, completedAt: Date.now(), hintsUsed: f < .9 ? 2 : 0, retry: { total: qs.length - ok, fixed: Math.ceil((qs.length - ok) * .7) }, items };
   }
+  let shown = 0; // the preview walks through the sentences one by one
   const plural = (n, one, two, few, many) => (n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? `${n} ${few}` : `${n} ${many}`);
 
   function ring(a) {
@@ -46,7 +47,7 @@
 
   Quiz.results = function (id) {
     const A = App(), a = A.state.attempts.find((x) => x.id === id) || sample(id); if (!a) return false;
-    const c = A.content, tier = C.rating(a.pct).key, T = TIER[tier], say = T.say[[...String(a.id)].reduce((s, ch) => s + ch.charCodeAt(0), 0) % T.say.length];
+    const c = A.content, tier = C.rating(a.pct).key, T = TIER[tier], say = T.say[a.preview ? shown++ % T.say.length : [...String(a.id)].reduce((s, ch) => s + ch.charCodeAt(0), 0) % T.say.length];
     let run = 0, best = 0; a.items.forEach((i) => { run = i.isCorrect ? run + 1 : 0; best = Math.max(best, run); });
     const prev = a.full ? A.state.attempts.filter((x) => x.full && x.lectureId === a.lectureId && x.completedAt < a.completedAt).sort((x, y) => y.completedAt - x.completedAt)[0] : null;
     const d = prev ? Math.round((a.pct - prev.pct) * 10) / 10 : 0;
@@ -129,6 +130,7 @@
     if (tier === 'perfect' && g.navigator.vibrate && g.navigator.userActivation && g.navigator.userActivation.hasBeenActive) { try { g.navigator.vibrate([40, 60, 40, 60, 120]); } catch (e) {} }
   }
 
+  Quiz.icons = { ic, I };
   const baseInit = Quiz.init;
   Quiz.init = function () {
     baseInit();

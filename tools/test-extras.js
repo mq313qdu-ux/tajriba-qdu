@@ -47,7 +47,7 @@ async function open(query, store, voices, contentMode = 'fixture') {
   const click = (el) => { assert.ok(el, 'element to click not found'); el.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true })); };
   const act = (name, sel) => click($(`[data-act="${name}"]${sel || ''}`));
   const counter = () => ($('.quiz-meta span') || {}).textContent;
-  const storeDump = () => { const o = {}; for (let i = 0; i < w.localStorage.length; i++) { const k = w.localStorage.key(i); o[k] = w.localStorage.getItem(k); } return o; };
+  const storeDump = () => { const o = {}; for (let i = 0; i < w.localStorage.length; i++) { const k = w.localStorage.key(i); if (k === 'qdu-insta' && !w.__keepInsta) continue; o[k] = w.localStorage.getItem(k); } return o; };
   const state = () => w.QDU.App.state;
   return { w, $, $$, key, keyup, click, act, counter, storeDump, state, sleep };
 }
@@ -105,6 +105,23 @@ const right = (p) => { const s = p.w.QDU.Quiz.active(); return p.w.QDU.App.conte
     p.act('retake'); await p.sleep(20); while (p.w.QDU.Quiz.active()) { ansIdx(p, right(p)); p.act('qNext'); } await p.sleep(20);
     assert.equal(p.$('.rs').dataset.tier, 'perfect'); assert.ok(p.$('.rs-delta').textContent.includes('أعلى')); assert.ok(!p.$('[data-act="rsFix"]'));
     p.w.location.hash = '#/results/' + p.state().attempts[0].id; await p.sleep(20); p.act('rsFix'); await p.sleep(20); assert.ok(p.counter().includes('1 من 1')); assert.equal(p.w.__errors.length, 0);
+  });
+  await t('pages preview: every page renders sample data, buttons are inert and nothing is saved', async () => {
+    const p = await open('', null, null, 'production'), before = JSON.stringify(p.state());
+    for (const n of ['achievements', 'history', 'mistakes', 'favorites', 'incomplete']) {
+      p.w.location.hash = '#/'; await p.sleep(20); p.click(p.$(`[data-act="pgDemo"][data-v="${n}"]`)); await p.sleep(20); assert.ok(p.$('.pg-' + n), n); assert.ok(p.$('.pg-demo')); assert.ok(!/undefined|NaN|null/.test(p.$('#view').textContent), n);
+      const b = p.$('#view [data-act="startMistakes"], #view [data-act="unfav"], #view [data-act="resume"]'); if (b) { p.click(b); await p.sleep(10); assert.equal(p.w.location.hash, '#/' + n); }
+    }
+    assert.equal(JSON.stringify(p.state()), before); p.act('pgExit'); assert.ok(p.$('.pg-empty')); assert.equal(p.w.__errors.length, 0);
+  });
+  await t('mistakes: lecture filter limits the list and the training', async () => {
+    const p = await lec(1); ansIdx(p, (right(p) + 1) % 4); p.w.location.hash = '#/'; await p.sleep(20); await startLec(p, 2); ansIdx(p, (right(p) + 1) % 4); p.w.location.hash = '#/mistakes'; await p.sleep(20);
+    assert.equal(p.$$('.pg-q').length, 2); p.click(p.$('.pg-chips [data-v="t-phy"]')); assert.equal(p.$$('.pg-q:not(.hidden)').length, 1); p.act('startMistakes'); await p.sleep(20); assert.ok(p.counter().includes('1 من 1')); assert.equal(p.w.QDU.Quiz.active().qids[0].slice(0, 3), 'phy');
+  });
+  await t('instagram card: once for a new visitor, never during a quiz, not for a returning student', async () => {
+    const p = await open('', null, null, 'production'); assert.ok(!p.$('#igCard')); await p.sleep(5200); assert.ok(p.$('#igCard .ig-go').href.includes('instagram.com/mm22.qq')); p.click(p.$('#igCard .ig-x')); await p.sleep(320); assert.ok(!p.$('#igCard'));
+    p.w.__keepInsta = true; const r = await open('', p.storeDump(), null, 'production'), q = await lec(1); await q.sleep(5400); assert.ok(!r.$('#igCard')); assert.ok(!q.$('#igCard')); q.w.location.hash = '#/'; await q.sleep(2200); assert.ok(q.$('#igCard'));
+    const d = q.storeDump(); delete d['qdu-insta']; const o = await open('', d, null, 'production'); assert.equal(o.w.localStorage.getItem('qdu-insta'), 'seen');
   });
   console.log('\n' + pass + ' passed'); process.exit(process.exitCode || 0);
 })();

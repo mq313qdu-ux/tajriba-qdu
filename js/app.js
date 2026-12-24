@@ -192,7 +192,7 @@
     renderNav(r);
     if (r.name === 'quiz') { if (!QDU.Quiz.view(r.id)) { App.go('#/'); } return; }
     if (r.name === 'results') { if (!QDU.Quiz.results(r.id)) { App.go('#/history'); } return; }
-    view.innerHTML = { home: homePage, favorites: favoritesPage, mistakes: mistakesPage, incomplete: incompletePage, history: historyPage, achievements: achievementsPage }[r.name]();
+    view.innerHTML = r.name === 'home' ? homePage() : QDU.Pages.render(r.name); // pages: js/pages.js
     window.scrollTo(0, 0);
   };
 
@@ -206,7 +206,7 @@
     $('#view').addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b && App.actions[b.dataset.act]) { e.preventDefault(); App.actions[b.dataset.act](b); } });
     $('#input').addEventListener('change', (e) => { App.state.settings.dark = e.target.checked; applyTheme(); App.save(); });
     // social links: on phones try the native app first, fall back to the web page if the app did not take over
-    document.querySelector('.site-footer').addEventListener('click', (e) => {
+    document.addEventListener('click', (e) => {
       const l = e.target.closest('a[data-app]');
       if (!l || !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) return;   // desktop: normal link in a new tab
       e.preventDefault();

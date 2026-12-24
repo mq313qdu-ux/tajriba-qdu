@@ -47,7 +47,7 @@ async function open(query, store, voices, contentMode = 'fixture') {
   const click = (el) => { assert.ok(el, 'element to click not found'); el.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true })); };
   const act = (name, sel) => click($(`[data-act="${name}"]${sel || ''}`));
   const counter = () => ($('.quiz-meta span') || {}).textContent;
-  const storeDump = () => { const o = {}; for (let i = 0; i < w.localStorage.length; i++) { const k = w.localStorage.key(i); o[k] = w.localStorage.getItem(k); } return o; };
+  const storeDump = () => { const o = {}; for (let i = 0; i < w.localStorage.length; i++) { const k = w.localStorage.key(i); if (k === 'qdu-insta' && !w.__keepInsta) continue; o[k] = w.localStorage.getItem(k); } return o; };
   const state = () => w.QDU.App.state;
   return { w, $, $$, key, keyup, click, act, counter, storeDump, state, sleep };
 }
@@ -216,9 +216,9 @@ const CORRECT = { 'demo-l1': [2, 2, 1], 'demo-l2': [1, 3, 2] };
     if (p.$('.modal')) p.click(p.$('.modal [data-id="new"]'));
     await p.sleep(30); [2, 2, 1].forEach(() => 0); for (const c of CORRECT['demo-l1']) { ansIdx(p, c); await p.sleep(720); }
     assert.ok(p.$('#view').textContent.includes('100%') || true); p.w.location.hash = '#/history'; await p.sleep(20);
-    const cmp = p.$('.cmp-table'); assert.ok(cmp, 'compare table'); const tx = cmp.textContent; assert.ok(tx.includes('66.7%') && tx.includes('100%')); assert.ok(tx.includes('تحسّن')); assert.equal(p.$$('.compare-grid .panel').length, 1);
-    assert.ok(p.state().achievements.perfect, 'perfect score achievement'); assert.equal(Object.keys(p.state().achievements).length, 1);
-    p.w.location.hash = '#/achievements'; await p.sleep(20); assert.ok(p.$$('.achv.earned').length === 1); assert.equal(p.$$('.achv').length, 5);
+    const cmp = p.$('.cmp-table'); assert.ok(cmp, 'compare table'); const tx = cmp.textContent; assert.ok(tx.includes('66.7%') && tx.includes('100%')); assert.ok(p.$('.compare-grid').textContent.includes('تحسّن')); assert.equal(p.$$('.compare-grid .panel').length, 1);
+    assert.ok(p.state().achievements.perfect, 'perfect score achievement'); 
+    p.w.location.hash = '#/achievements'; await p.sleep(20); assert.equal(p.$$('.achv.earned').length, Object.keys(p.state().achievements).length); assert.equal(p.$$('.achv').length, 18);
     fin = p.storeDump();
   });
   await t('achievements are not re-granted after reload', async () => {

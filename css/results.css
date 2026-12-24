@@ -75,7 +75,7 @@
 .rs .review-q .a.c { background: color-mix(in srgb, var(--ok) 16%, var(--card)); } .rs .review-q .a.c .ri { color: var(--okt); }
 .rs .review-q .ex { color: var(--soft); font-weight: 600; font-size: 1rem; line-height: 1.85; }
 .review-q.hit { animation: rsHit 1.6s; } @keyframes rsHit { 0%, 60% { box-shadow: 0 0 0 4px var(--main); } }
-#app[data-page="results"] .content-wrapper { padding-inline: 16px; }
+#app:not([data-page="home"]):not([data-page="quiz"]) .content-wrapper { padding-inline: 16px; }
 #view:has(.rs) { padding-inline: 0; }
 .confetti-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 2000; }
 .rs-preview { max-width: 1160px; margin: 18px auto 0; text-align: center; } .rs-preview b { font-size: 1.1rem; } .rs-preview span { display: block; opacity: .75; font-size: .88rem; } .rs-preview div { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; } .rs-preview .btn { min-height: 44px; }

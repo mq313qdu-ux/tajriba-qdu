@@ -165,7 +165,7 @@
       if (!r.isCorrect || guess) session.qids.splice(Math.min(session.idx + 3, session.qids.length), 0, q.id + '~r');
     }
     ui.sel = i; ui.fresh = true; ui.gl = null; persist();
-    r.newAchievements.forEach((a) => App().toast('🏅 إنجاز جديد: ' + a.title, 'gold', 3800));
+    QDU.Pages.unlock(r.newAchievements);
     renderQuiz(); App().renderNav();
     if (r.isCorrect && !x) { // questions with extra notes wait for the student to read them
       const sid = session.id, at = session.idx;
@@ -187,7 +187,7 @@
     if (un >= 0) { go(un); return App().toast('بقيت أسئلة بلا إجابة', ''); }
     const r = C.finalizeSession(st(), content(), session, Date.now());
     App().save(); clearInterval(tickTimer); session = null;
-    r.newAchievements.forEach((a) => App().toast('🏅 إنجاز جديد: ' + a.title, 'gold', 3800));
+    QDU.Pages.unlock(r.newAchievements);
     App().go('#/results/' + r.attempt.id);
   }
 
