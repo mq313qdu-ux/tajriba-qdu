@@ -1,0 +1,158 @@
+[
+  {
+    "id": "img-2-q021",
+    "lectureId": "t-six",
+    "text": "What is the IR size for the skull AP vs lateral?",
+    "options": [
+      "Both 24 × 30 cm",
+      "AP 18 × 24 cm; lateral 24 × 30 cm",
+      "AP 35 × 43 cm; lateral 24 × 30 cm",
+      "Both 18 × 24 cm"
+    ],
+    "correct": 0
+  },
+  {
+    "id": "img-2-q003",
+    "lectureId": "t-six",
+    "text": "Skull Towne: how many degrees caudal to the orbito-meatal line is the x-ray directed?",
+    "options": [
+      "15 degrees",
+      "30 degrees",
+      "45 degrees",
+      "10 degrees"
+    ],
+    "correct": 1
+  },
+  {
+    "id": "dev-1-q010",
+    "lectureId": "t-six",
+    "text": "Which component controls pulse length and axial resolution?",
+    "options": [
+      "Matching layer",
+      "Backing material",
+      "Acoustic lens",
+      "Protective housing"
+    ],
+    "correct": 1
+  },
+  {
+    "id": "tst-d-q043",
+    "lectureId": "t-six",
+    "text": "Which MRI sequence typically shows cerebrospinal fluid (CSF) as bright?",
+    "options": [
+      "T1-weighted",
+      "T2-weighted",
+      "CT window",
+      "X-ray sequence"
+    ],
+    "correct": 1
+  },
+  {
+    "id": "phy-p-q074",
+    "lectureId": "t-phy",
+    "text": "Experiment 3: When gauging the capacity in litres, the flow rate (Q) is obtained from:",
+    "options": [
+      "Q = Volume × Time",
+      "Q = Volume / Time",
+      "Q = Time / Volume",
+      "Q = Volume + Time"
+    ],
+    "correct": 1
+  },
+  {
+    "id": "phy-p-q042",
+    "lectureId": "t-phy",
+    "text": "The relationship between speed, frequency and wavelength is:",
+    "options": [
+      "v = f / λ",
+      "v = f × λ",
+      "v = λ / f",
+      "v = f + λ"
+    ],
+    "correct": 1
+  },
+  {
+    "id": "phy-p-q070",
+    "lectureId": "t-phy",
+    "text": "Which equation represents the torque on a magnetic moment in a magnetic field?",
+    "options": [
+      "T = m / B",
+      "T = m + B",
+      "T = m × B",
+      "T = B / m"
+    ],
+    "correct": 2
+  },
+  {
+    "id": "t-path-q001",
+    "lectureId": "t-path",
+    "text": "Who am I?",
+    "options": [
+      "Necrosis",
+      "Apoptosis",
+      "Hyperplasia",
+      "Metaplasia"
+    ],
+    "correct": 1
+  },
+  {
+    "id": "t-path-q002",
+    "lectureId": "t-path",
+    "text": "Who am I?",
+    "options": [
+      "Hypertrophic scar",
+      "Granulation tissue",
+      "Keloid",
+      "Contracture"
+    ],
+    "correct": 2
+  },
+  {
+    "id": "t-path-q003",
+    "lectureId": "t-path",
+    "text": "Who am I?",
+    "options": [
+      "Lymphocyte",
+      "Plasma cell",
+      "Fibroblast",
+      "Neutrophil"
+    ],
+    "correct": 3
+  },
+  {
+    "id": "ana-d-3-q012",
+    "lectureId": "t-ana",
+    "text": "The most caudal part of the brainstem, between the pons and the spinal cord, is the:",
+    "options": [
+      "Midbrain",
+      "Medulla oblongata",
+      "Cerebellum",
+      "Thalamus"
+    ],
+    "correct": 1
+  },
+  {
+    "id": "ana-d-2-q015",
+    "lectureId": "t-ana",
+    "text": "Which structure forms the lateral border of the internal capsule?",
+    "options": [
+      "Caudate nucleus and thalamus",
+      "Claustrum and insula",
+      "Lentiform nucleus (putamen + globus pallidus)",
+      "Cingulate gyrus"
+    ],
+    "correct": 2
+  },
+  {
+    "id": "ana-x-1-q004",
+    "lectureId": "t-ana",
+    "text": "Where is the cerebellum located in relation to the cerebrum?",
+    "options": [
+      "Superior to the cerebrum",
+      "Anterior to the cerebrum",
+      "Inferior to the cerebrum",
+      "Lateral to the cerebrum"
+    ],
+    "correct": 2
+  }
+]

@@ -1,0 +1,20 @@
+.x-word { font: inherit; color: inherit; background: none; border: 0; border-bottom: 2px dotted #667eea; padding: 0; cursor: pointer; text-align: inherit; }
+.x-word.on { background: rgba(102,126,234,.22); border-radius: 4px 4px 0 0; }
+.x-key { background: #fde047; color: #1f2937; border-radius: 6px; padding: 1px 5px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.x-tip { font-size: .82rem; opacity: .7; direction: rtl; text-align: right; margin-top: 8px; }
+.x-gloss { direction: rtl; text-align: right; margin-top: 10px; padding: 10px 14px; border-radius: 12px; background: rgba(102,126,234,.16); line-height: 1.7; animation: slideDown .2s ease-out; }
+.x-gloss b { unicode-bidi: isolate; margin-inline-end: 6px; }
+.x-box { direction: rtl; text-align: right; margin-top: 12px; padding: 10px 14px; border-radius: 12px; line-height: 1.75; border-inline-start: 5px solid var(--c); background: color-mix(in srgb, var(--c) 13%, transparent); }
+.x-box > b { display: block; }
+.x-box [dir=ltr], .x-sym b { unicode-bidi: isolate; }
+.x-box.guess { --c: #f97316; } .x-box.key { --c: #eab308; } .x-box.twin { --c: #06b6d4; } .x-box.memo { --c: #22c55e; } .x-box.formula { --c: #8b5cf6; } .x-box.place { --c: #ef4444; }
+.x-retry { direction: rtl; display: inline-block; margin-bottom: 10px; padding: 5px 14px; border-radius: 10px; background: #f97316; color: #1f2937; font-weight: 700; font-size: .9rem; }
+.x-clues { direction: rtl; display: flex; flex-direction: column; gap: 8px; margin-top: 14px; align-items: flex-start; }
+.x-clue { width: 100%; text-align: right; padding: 10px 12px; border-radius: 12px; background: rgba(102,126,234,.13); animation: slideDown .25s ease-out; line-height: 1.6; }
+.x-clue span { display: inline-block; width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 50%; background: #667eea; color: #fff; font-weight: 700; font-size: .85rem; margin-inline-end: 8px; }
+.x-formula { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 8px 0; font: 700 1.7rem 'Poppins', sans-serif; }
+.x-formula button { font: inherit; color: inherit; min-width: 56px; height: 56px; border-radius: 12px; border: 2px solid #8b5cf6; background: transparent; cursor: pointer; }
+.x-formula button.on { background: #7c3aed; color: #fff; }
+.x-sym { text-align: center; min-height: 1.75em; }
+.x-place > div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid rgba(120,120,140,.25); }
+.x-place > div:last-child { border: 0; }

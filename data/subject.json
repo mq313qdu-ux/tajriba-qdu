@@ -1,0 +1,10 @@
+{
+  "id": "tajriba-qdu",
+  "name": "المنصة التجريبية",
+  "platformTitle": "منصة QDU للاختبار التفاعلي",
+  "author": "مقتدى الكناني",
+  "contentVersion": "tajriba-qdu-1",
+  "enrichmentFiles": [
+    "enrichment.json"
+  ]
+}
