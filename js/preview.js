@@ -29,7 +29,8 @@
     return s;
   }
 
-  const panel = () => `<div class="panel rs-preview"><b>شوف شكل النتيجة النهائية</b><span>للمعاينة بس، وما تنحسب بالسجل</span><div>${[['100', 'كاملة'], ['92', 'متفوق'], ['62', 'ناجح'], ['31', 'تحتاج مراجعة']].map(([v, l]) => `<button class="btn ghost sm" data-act="rsPreview" data-v="${v}">${l}</button>`).join('')}</div></div>`
+  const soundPanel = () => { const on = QDU.Sound.on; return `<div class="panel rs-preview"><b>اسمع الأصوات</b><span>${on ? 'اضغط على أي صوت حتى تسمعه' : 'الصوت مطفي'}</span><div>${[['perfect', 'كاملة'], ['excellent', 'متفوق'], ['pass', 'ناجح'], ['fail', 'تحتاج مراجعة'], ['unlock', 'فتح إنجاز'], ['wrong', 'جواب غلط'], ['insta', 'نافذة الانستا']].map(([v, l]) => `<button class="btn ghost sm" data-act="pvSound" data-v="${v}" ${on ? '' : 'disabled'}>${l}</button>`).join('')}<button class="btn primary sm" data-act="pvMute" aria-pressed="${!on}">${on ? 'طفّي الصوت' : 'شغّل الصوت'}</button></div></div>`; };
+  const panel = () => soundPanel() + `<div class="panel rs-preview"><b>شوف شكل النتيجة النهائية</b><span>للمعاينة بس، وما تنحسب بالسجل</span><div>${[['100', 'كاملة'], ['92', 'متفوق'], ['62', 'ناجح'], ['31', 'تحتاج مراجعة']].map(([v, l]) => `<button class="btn ghost sm" data-act="rsPreview" data-v="${v}">${l}</button>`).join('')}</div></div>`
     + `<div class="panel rs-preview"><b>شوف الصفحات الجديدة</b><span>ببيانات تجريبية، وما تأثر على بياناتك</span><div>${[['achievements', 'الإنجازات'], ['history', 'السجل'], ['mistakes', 'الأخطاء'], ['favorites', 'المفضلة'], ['incomplete', 'غير المكتملة']].map(([v, l]) => `<button class="btn ghost sm" data-act="pgDemo" data-v="${v}">${l}</button>`).join('')}<button class="btn ghost sm" data-act="pgInsta">نافذة الانستا</button><button class="btn ghost sm" data-act="pvUnlock">فتح إنجاز</button><button class="btn ghost sm" data-act="pvExit">نافذة الخروج</button><button class="btn ghost sm" data-act="pvResume">نافذة الاستكمال</button></div></div>`;
   QDU.Preview = { attempt, state, panel };
   const baseInit = Quiz.init; let turn = 0;
@@ -40,6 +41,8 @@
       rsPreview: (b) => App().go('#/results/demo-' + b.dataset.v),
       pgDemo: (b) => { Pages.demo = true; App().go('#/' + b.dataset.v); },
       pgInsta: () => Pages.insta(),
+      pvSound: (b) => QDU.Sound.play(b.dataset.v),
+      pvMute: () => { QDU.Sound.toggle(); App().render(); },
       pvUnlock: () => Pages.unlock([by('perfect'), by('first1', 'run10', 'perfect3'), by('consistency7'), by('days3')][turn++ % 4]),
       pvExit: () => App().dialog({ icon: 'door', title: 'تريد تطلع من الاختبار؟', text: 'تقدمك محفوظ، وتلگاه بصفحة «غير المكتملة» ترجعله بأي وقت.', done: 12, total: 28, buttons: [{ id: 'stay', label: 'أكمل الاختبار', cls: 'primary', icon: 'play' }, { id: 'exit', label: 'احفظ واطلع', cls: 'soft', icon: 'save' }] }),
       pvResume: () => App().dialog({ icon: 'play', title: 'عندك اختبار ما كملته', name: title(), text: 'تكمله من نفس السؤال، لو تبدأ من جديد؟ البداية الجديدة تمسح تقدمك بهذا الاختبار.', done: 12, total: 28, time: 312000, buttons: [{ id: 'resume', label: 'كمّل من وين ما وگفت', cls: 'primary', icon: 'play' }, { id: 'new', label: 'ابدأ من جديد', cls: 'soft', icon: 'again' }, { id: 'cancel', label: 'إلغاء', cls: 'plain' }] })

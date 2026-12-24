@@ -106,6 +106,14 @@ const right = (p) => { const s = p.w.QDU.Quiz.active(); return p.w.QDU.App.conte
     assert.equal(p.$('.rs').dataset.tier, 'perfect'); assert.ok(p.$('.rs-delta').textContent.includes('أعلى')); assert.ok(!p.$('[data-act="rsFix"]'));
     p.w.location.hash = '#/results/' + p.state().attempts[0].id; await p.sleep(20); p.act('rsFix'); await p.sleep(20); assert.ok(p.counter().includes('1 من 1')); assert.equal(p.w.__errors.length, 0);
   });
+  await t('sounds: each event asks for its own sound, muting is remembered, and no audio support is harmless', async () => {
+    const p = await open('', null, null, 'production'), S = p.w.QDU.Sound, got = []; assert.equal(await S.play('wrong'), undefined); S.play = (n) => got.push(n);
+    for (const v of ['100', '92', '62', '31']) { p.w.location.hash = '#/results/demo-' + v; await p.sleep(30); } p.w.location.hash = '#/'; await p.sleep(20); p.act('pvUnlock'); p.act('pgInsta');
+    assert.deepEqual(got, ['perfect', 'excellent', 'pass', 'fail', 'unlock', 'insta']); got.length = 0;
+    await startLec(p, 1); ansIdx(p, right(p)); assert.ok(!got.includes('wrong')); p.act('qNext'); ansIdx(p, (right(p) + 1) % 4); assert.equal(got.filter((n) => n === 'wrong').length, 1);
+    p.w.location.hash = '#/'; await p.sleep(20); assert.equal(p.$$('[data-act="pvSound"]:not(:disabled)').length, 7); p.act('pvMute'); assert.equal(p.$$('[data-act="pvSound"]:disabled').length, 7);
+    const q = await open('', p.storeDump(), null, 'production'); assert.equal(q.w.QDU.Sound.on, false); q.act('pvMute'); assert.equal(q.w.QDU.Sound.on, true); assert.equal(p.w.__errors.length + q.w.__errors.length, 0);
+  });
   await t('pages preview: every page renders sample data, buttons are inert and nothing is saved', async () => {
     const p = await open('', null, null, 'production'), before = JSON.stringify(p.state());
     for (const n of ['achievements', 'history', 'mistakes', 'favorites', 'incomplete']) {

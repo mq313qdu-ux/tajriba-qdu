@@ -52,7 +52,7 @@
     el.className = `pg-unlock t${META[top].tier} ${many ? 'many' : ''}`; el.setAttribute('role', 'status');
     el.innerHTML = `<span class="pu-medal"><span class="pu-rays" aria-hidden="true"></span>${medal(top, true)}${Array.from({ length: 10 }, (_, i) => `<i style="--g:${i * 36}deg;--d:${(i % 3) * 60}ms"></i>`).join('')}</span>
       <div class="pu-text"><small>${many ? `فتحت ${num(ids.length, 'إنجاز', 'إنجازين', 'إنجازات', 'إنجاز')}، عاشت إيدك!` : 'إنجاز جديد، عاشت إيدك!'}</small><b>${name(top)}</b>${many ? `<div class="pu-more">${ids.slice(1, 4).map((id) => `<span>${medal(id, true)}${name(id)}</span>`).join('')}${ids.length > 4 ? `<span>+${ids.length - 4}</span>` : ''}</div>` : '<p>انضاف لصفحة إنجازاتك</p>'}</div><button class="pu-x" aria-label="إغلاق">${I.x}</button><span class="pu-time" aria-hidden="true"></span>`;
-    document.body.appendChild(el);
+    document.body.appendChild(el); if (QDU.Sound) QDU.Sound.play('unlock');
     let gone = false; const close = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => { el.remove(); nextUnlock(); }, 280); };
     el.addEventListener('click', close); setTimeout(close, many ? 6500 : 5000);
   }
@@ -165,7 +165,7 @@
     const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 260); };
     el.querySelector('.ig-x').addEventListener('click', close); el.querySelector('.ig-go').addEventListener('click', () => setTimeout(close, 300));
     el.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
-    $('#app').appendChild(el);
+    $('#app').appendChild(el); if (QDU.Sound) QDU.Sound.play('insta');
   };
   function instaOnce() {
     const st = App().state;

@@ -72,7 +72,7 @@
       <div id="reviewContainer" class="hidden rs-review"><div class="rs-revhead"><h3>مراجعة الأسئلة</h3>${wrong ? '<button class="chip" data-act="toggleWrongOnly" aria-pressed="false">الأخطاء فقط</button>' : ''}</div>${review}</div>
     </section>`;
     count($('#rc'), a.correct); count($('#rw'), a.wrong); count($('#rt'), a.total); count($('#finalScore'), Math.round(a.pct), '%');
-    if (a.preview || !a.celebrated) { if (!a.preview) { a.celebrated = true; A.save(); } celebrate(tier); }
+    if (a.preview || !a.celebrated) { if (!a.preview) { a.celebrated = true; A.save(); } if (QDU.Sound) QDU.Sound.play(tier); celebrate(tier); }
     g.scrollTo(0, 0);
     return true;
   };
@@ -132,7 +132,7 @@
       toggleReview: () => { const on = $('#reviewContainer').classList.contains('hidden'); openReview(on); if (on) $('#reviewContainer').scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }); },
       toggleWrongOnly: () => onlyWrong(!$('#reviewContainer').classList.contains('only-wrong')),
       rsJump: (b) => { openReview(true); onlyWrong(false); const el = $('#rq' + b.dataset.i); el.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }); el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); },
-      rsParty: () => { const r = $('.rs'), e = $('.rs-emblem'); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); celebrate(r.dataset.tier); },
+      rsParty: () => { const r = $('.rs'), e = $('.rs-emblem'); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); if (QDU.Sound) QDU.Sound.play(r.dataset.tier); celebrate(r.dataset.tier); },
       rsFix: (b) => { const a = App().state.attempts.find((x) => x.id === b.dataset.id); if (a) Quiz.startWith('mistakes', null, a.items.filter((i) => !i.isCorrect && App().content.qById.has(i.qid)).map((i) => i.qid), 'تدريب على الأخطاء'); }
     });
   };

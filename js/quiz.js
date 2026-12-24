@@ -178,6 +178,7 @@
       if ((!r.isCorrect && App().site.retryWrong !== false) || guess) session.qids.splice(Math.min(session.idx + 3, session.qids.length), 0, q.id + '~r');
     }
     ui.sel = i; ui.fresh = true; ui.gl = null; persist();
+    if (!r.isCorrect && QDU.Sound) QDU.Sound.play('wrong');
     QDU.Pages.unlock(r.newAchievements);
     renderQuiz(); App().renderNav();
     if (r.isCorrect && !x) { // questions with extra notes wait for the student to read them
