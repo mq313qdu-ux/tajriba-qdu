@@ -20,8 +20,7 @@
     after(x, ans, ui, q) {
       let h = '';
       if (ans.guess && ans.isCorrect) h += box('guess', '🎲 صح، بس بالتخمين', 'راح يرجعلك السؤال بعد شوية حتى تثبته.');
-      else if (!ans.isCorrect && !q.retryOf) h += box('guess', '🔁 رجعة الغلط', 'راح يرجعلك هذا السؤال بعد شوية حتى تصححه.');
-      if ((x.key || []).length) h += box('key', '🔑 الكلمة المفتاح', 'ملونة بالأصفر داخل السؤال، هي اللي تدلك على الجواب.');
+      if (ans.isCorrect && (x.key || []).length) h += box('key', '🔑 الكلمة المفتاح', 'ملونة بالأصفر داخل السؤال، هي اللي تدلك على الجواب.');
       if (x.formula) {
         const s = x.formula[ui.sym];
         h += box('formula', '⚛️ اضغط على أي رمز', `<div class="x-formula" dir="ltr">${x.formula.map((f, i) => (f.length > 1 ? `<button type="button" class="${ui.sym === i ? 'on' : ''}" data-act="qSym" data-i="${i}">${esc(f[0])}</button>` : `<span>${esc(f[0])}</span>`)).join('')}</div><div class="x-sym" aria-live="polite">${s ? `<b dir="ltr">${esc(s[0])}</b> = ${esc(s[1])}، ووحدته: ${esc(s[2])}` : ''}</div>`);

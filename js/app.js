@@ -3,7 +3,6 @@
   const QDU = g.QDU, U = QDU.util, C = QDU.core, S = QDU.Storage, esc = U.esc;
   const $ = (s) => document.querySelector(s);
   const App = (QDU.App = { actions: {}, route: null });
-  const KIND = { lecture: 'محاضرة', favorites: 'المفضلة', mistakes: 'الأخطاء' };
 
   /* ---------- helpers ---------- */
   App.toast = function (msg, kind, ms) {
@@ -15,16 +14,27 @@
     if (!ok && !App._saveWarned) { App._saveWarned = true; App.toast(App.store.readOnly ? 'البيانات المحفوظة من إصدار أحدث: لن يتم الحفظ' : 'تعذّر الحفظ في المتصفح', 'bad', 4000); }
     return ok;
   };
-  // dialog({title,text,buttons:[{id,label,cls}]}) -> Promise<id|null>
+  // dialog({icon,title,name,text,done,total,time,buttons:[{id,label,cls,icon}]}) -> Promise<id|null>
+  const D = (d) => `<svg class="ri" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const DI = { door: D('<path d="M13 4H6.500A1.500 1.500 0 0 0 5 5.500v13A1.500 1.500 0 0 0 6.500 20H13M10.500 12H20M16.500 8l4 4-4 4"/>'), play: D('<path fill="currentColor" d="M8 5.500v13l10.500-6.500z"/>'), save: D('<path d="M7 4h10a1.500 1.500 0 0 1 1.500 1.500V20L12 16l-6.500 4V5.500A1.500 1.500 0 0 1 7 4z"/>'),
+    again: D('<path d="M4 12a8 8 0 0 1 13.700-5.600L20 8.500M20 4v4.500h-4.500M20 12a8 8 0 0 1-13.700 5.600L4 15.500M4 20v-4.500h4.500"/>'), bin: D('<path d="M5 7h14M9.500 7V4.500h5V7M7 7l1 13h8l1-13M10.500 11v5M13.500 11v5"/>'), x: D('<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>') };
   App.dialog = function (o) {
     return new Promise((resolve) => {
-      const root = $('#modalRoot');
-      root.innerHTML = `<div class="modal-back" role="dialog" aria-modal="true"><div class="modal"><h3>${esc(o.title)}</h3><p>${esc(o.text)}</p><div class="actions">${o.buttons.map((b) => `<button class="btn ${b.cls || 'ghost'}" data-id="${esc(b.id)}">${esc(b.label)}</button>`).join('')}</div></div></div>`;
-      const done = (v) => { root.innerHTML = ''; document.removeEventListener('keydown', onKey, true); resolve(v); };
-      const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); done(null); } };
+      const root = $('#modalRoot'), back = document.activeElement, dark = $('#app').classList.contains('dark-mode');
+      root.innerHTML = `<div class="modal-back dlg-back ${dark ? 'dark' : ''}" role="dialog" aria-modal="true" aria-labelledby="dlgTitle"><div class="modal dlg ${o.tone || ''}"><button class="dlg-x" data-x aria-label="إغلاق">${DI.x}</button>
+        <span class="dlg-ico">${DI[o.icon] || DI.play}</span><h3 id="dlgTitle">${esc(o.title)}</h3>${o.name ? `<div class="dlg-name" dir="auto">${esc(o.name)}</div>` : ''}<p>${esc(o.text)}</p>
+        ${o.total ? `<div class="dlg-prog"><div><span>جاوبت <b>${o.done}</b> من <b>${o.total}</b></span>${o.time != null ? `<span>الوقت <b>${U.fmtDur(o.time)}</b></span>` : `<span>باقي <b>${o.total - o.done}</b></span>`}</div><div class="dlg-bar"><i style="width:${U.pct(o.done, o.total)}%"></i></div></div>` : ''}
+        <div class="actions">${o.buttons.map((b) => `<button class="dlg-btn ${b.cls || 'soft'}" data-id="${esc(b.id)}">${b.icon ? DI[b.icon] : ''}<span>${esc(b.label)}</span></button>`).join('')}</div></div></div>`;
+      const btns = [...root.querySelectorAll('button')], box = root.firstChild;
+      const done = (v) => { root.innerHTML = ''; document.removeEventListener('keydown', onKey, true); if (back && back.isConnected && back.focus) back.focus({ preventScroll: true }); resolve(v); };
+      const onKey = (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); done(null); }
+        if (e.key === 'Tab') { const i = btns.indexOf(document.activeElement), n = btns.length; e.preventDefault(); btns[(i + (e.shiftKey ? n - 1 : 1)) % n].focus(); }
+      };
       document.addEventListener('keydown', onKey, true);
-      root.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => done(b.dataset.id)));
-      const first = root.querySelector('button'); first && first.focus();
+      btns.forEach((b) => b.addEventListener('click', () => done('x' in b.dataset ? null : b.dataset.id)));
+      box.addEventListener('click', (e) => { if (e.target === box) done(null); });
+      root.querySelector('[data-id]').focus();
     });
   };
   App.modalOpen = () => !!$('#modalRoot').firstChild;
@@ -89,77 +99,7 @@
       if (!g || g.name !== l.section) groups.push((g = { name: l.section, cards: [] }));
       g.cards.push(card(l, i));
     });
-    return strip + QDU.Quiz.previewPanel() + groups.map((g) => `${g.name ? `<div class="section-head"><h2>📚 ${esc(g.name)}</h2></div>` : ''}<div class="lecture-grid">${g.cards.join('')}</div>`).join('');
-  }
-
-  function qRow(q, snap, right) {
-    const title = App.lectureTitle(q ? q.lectureId : snap.lectureId);
-    return `<div class="item"><div class="grow"><div class="item-title ltr">${esc(q ? q.text : snap.text)}</div><div class="item-sub">${esc(title || 'محاضرة محذوفة')}${q ? '' : ' <span class="badge warn">محذوف من المحتوى</span>'}</div></div>${right}</div>`;
-  }
-  function favoritesPage() {
-    const { state: st, content: c } = App, ids = C.favoriteIds(st, c), removed = Object.keys(st.favorites).filter((id) => !c.qById.has(id));
-    let h = `<h2 class="page-title">⭐ المفضلة</h2>`;
-    if (!ids.length && !removed.length) return h + emptyState('⭐', 'لا توجد أسئلة مفضلة', 'اضغط على ⭐ أثناء الاختبار لإضافة سؤال إلى المفضلة.');
-    h += `<div class="panel"><div class="row between"><span>${ids.length} سؤال</span><button class="btn primary" data-act="startFav" ${ids.length ? '' : 'disabled'}>اختبار من المفضلة</button></div>`;
-    h += ids.map((id) => qRow(c.qById.get(id), null, `<button class="btn ghost sm" data-act="unfav" data-id="${esc(id)}">إزالة</button>`)).join('') + '</div>';
-    if (removed.length) h += `<div class="notice">${removed.length} مفضلة مرتبطة بأسئلة حُذفت من المحتوى. <button class="btn ghost sm" data-act="clearRemovedFav">إزالتها</button></div>`;
-    return h;
-  }
-  function mistakesPage() {
-    const { state: st, content: c } = App, act = C.activeMistakeIds(st, c);
-    const resolved = c.questions.filter((q) => st.mistakes[q.id] && st.mistakes[q.id].status === 'resolved');
-    const orphan = Object.keys(st.mistakes).filter((id) => !c.qById.has(id)).length;
-    let h = `<h2 class="page-title">❌ بنك الأخطاء</h2>`;
-    if (!act.length && !resolved.length && !orphan) return h + emptyState('🎉', 'لا توجد أخطاء مسجّلة', 'تُحفظ الأسئلة التي تجيب عنها خطأ هنا تلقائيًا لإعادة اختبارها.');
-    h += `<div class="panel"><div class="row between"><span>${act.length} خطأ نشط</span><button class="btn primary" data-act="startMistakes" ${act.length ? '' : 'disabled'}>اختبار من الأخطاء</button></div>`;
-    h += act.map((id) => { const m = st.mistakes[id]; return qRow(c.qById.get(id), null, `<span class="badge bad">أخطأت ${m.wrongCount}×</span>`); }).join('');
-    if (!act.length) h += '<p class="page-sub" style="margin:14px 0 0">لا توجد أخطاء نشطة حاليًا 👏</p>';
-    h += '</div>';
-    if (resolved.length) h += `<details class="panel"><summary>✅ أخطاء تم تصحيحها (${resolved.length})</summary>${resolved.map((q) => qRow(q, null, `<span class="badge good">صُحّح ${esc(U.fmtDate(st.mistakes[q.id].resolvedAt))}</span>`)).join('')}</details>`;
-    if (orphan) h += `<div class="notice">${orphan} سجل خطأ مرتبط بأسئلة حُذفت من المحتوى؛ بقيت محفوظة في سجل المحاولات.</div>`;
-    return h;
-  }
-  function incompletePage() {
-    const list = Object.values(App.state.sessions).sort((a, b) => b.updatedAt - a.updatedAt);
-    let h = `<h2 class="page-title">⏸ الاختبارات غير المكتملة</h2>`;
-    if (!list.length) return h + emptyState('✅', 'لا توجد اختبارات غير مكتملة', 'يُحفظ تقدمك تلقائيًا وتجده هنا إذا خرجت قبل الإنهاء.');
-    return h + `<div class="panel">${list.map((s) => `<div class="item"><div class="grow"><div class="item-title">${esc(s.title)} <span class="badge">${KIND[s.kind] || s.kind}</span></div><div class="item-sub">${Object.keys(s.answers).length} / ${s.qids.length} أُجيب عنها · ${U.fmtDur(s.elapsedMs)} · آخر نشاط ${esc(U.fmtDate(s.updatedAt))}</div></div>
-      <button class="btn primary sm" data-act="resume" data-id="${esc(s.id)}">استكمال</button><button class="btn danger sm" data-act="deleteSession" data-id="${esc(s.id)}">حذف</button></div>`).join('')}</div>`;
-  }
-  const arrow = (d, lowerBetter, fmt) => { if (!d) return '<span class="delta same">＝ بلا تغيير</span>'; const good = lowerBetter ? d < 0 : d > 0; return `<span class="delta ${good ? 'better' : 'worse'}">${good ? '▲ تحسّن' : '▼ تراجع'} (${d > 0 ? '+' : ''}${fmt(d)})</span>`; };
-  function historyPage() {
-    const { state: st, content: c } = App;
-    let h = `<h2 class="page-title">🕘 السجل والمقارنة</h2>`;
-    if (!st.attempts.length) return h + emptyState('🕘', 'لا يوجد سجل بعد', 'ستظهر هنا كل الاختبارات المكتملة بتواريخها ونتائجها.');
-    const lecIds = [...new Set(st.attempts.filter((a) => a.kind === 'lecture' && a.full).map((a) => a.lectureId))];
-    if (lecIds.length) {
-      h += `<h3 class="page-title" style="font-size:1.2rem">أول مقابل آخر اختبار كامل</h3><div class="compare-grid">` + lecIds.map((id) => {
-        const cmp = C.compareFull(st, id), title = App.lectureTitle(id) || (cmp.first && cmp.first.title) || id;
-        if (!cmp.last) return `<div class="panel"><div class="item-title">${esc(title)}</div><p class="page-sub" style="margin:8px 0 0">أكمل الاختبار الكامل مرة أخرى لعرض المقارنة (مكتمل ${cmp.count} فقط).</p></div>`;
-        const v = { improved: '<span class="badge good">تحسّن</span>', regressed: '<span class="badge bad">تراجع</span>', same: '<span class="badge">ثبات</span>' }[cmp.verdict];
-        return `<div class="panel"><div class="row between"><div class="item-title">${esc(title)}</div>${v}</div>
-          <table class="cmp-table"><tr><th></th><th>الأول</th><th>الأخير</th><th>التغيّر</th></tr>
-          <tr><td>الدرجة</td><td>${cmp.first.pct}%</td><td>${cmp.last.pct}%</td><td>${arrow(cmp.dPct, false, (x) => x + '%')}</td></tr>
-          <tr><td>الأخطاء</td><td>${cmp.first.wrong}</td><td>${cmp.last.wrong}</td><td>${arrow(cmp.dWrong, true, (x) => x)}</td></tr>
-          <tr><td>الوقت</td><td>${U.fmtDur(cmp.first.durationMs)}</td><td>${U.fmtDur(cmp.last.durationMs)}</td><td>${arrow(cmp.dTime, true, (x) => (x < 0 ? '-' : '') + U.fmtDur(Math.abs(x)))}</td></tr></table>
-          <div class="item-sub">عدد الاختبارات الكاملة: ${cmp.count}${cmp.sameTotal ? '' : ` · <span class="badge warn">تغيّر عدد الأسئلة (${cmp.first.total} ← ${cmp.last.total})</span>`}</div></div>`;
-      }).join('') + '</div>';
-    }
-    h += `<h3 class="page-title" style="font-size:1.2rem;margin-top:24px">كل المحاولات (${st.attempts.length})</h3><div class="panel">` +
-      st.attempts.slice().sort((a, b) => b.completedAt - a.completedAt).map((a) => {
-        const gone = a.items.filter((i) => !c.qById.has(i.qid)).length;
-        return `<a class="item" style="text-decoration:none;color:inherit" href="#/results/${esc(a.id)}"><div class="grow"><div class="item-title">${esc(a.title)} <span class="badge">${a.kind === 'lecture' ? (a.full ? 'كامل' : 'جزئي') : KIND[a.kind] || a.kind}</span>${gone ? ` <span class="badge warn">${gone} محذوف</span>` : ''}</div><div class="item-sub">${esc(U.fmtDate(a.completedAt))} · ${U.fmtDur(a.durationMs)}</div></div><div><b>${a.correct}/${a.total}</b> <span class="badge ${a.pct >= 50 ? 'good' : 'bad'}">${a.pct}%</span></div></a>`;
-      }).join('') + '</div>';
-    return h;
-  }
-  function achievementsPage() {
-    const st = App.state, sk = C.streaks(st, Date.now());
-    return `<h2 class="page-title">🏅 الإنجازات</h2><div class="stats-strip" style="margin-bottom:18px">
-      <div class="stat-pill"><b>🔥 ${sk.current}</b><span>Current Streak</span></div><div class="stat-pill"><b>🏆 ${sk.best}</b><span>Best Streak</span></div>
-      <div class="stat-pill"><b>🎯 ${st.runs.best}</b><span>أفضل سلسلة صحيحة</span></div></div><div class="achv-grid">` +
-      C.ACHIEVEMENTS.map((a) => { const got = st.achievements[a.id], p = Math.min(a.progress(st), a.target);
-        return `<div class="panel achv ${got ? 'earned' : 'locked'}"><div class="ic">${a.icon}</div><div class="item-title" style="text-align:center">${esc(a.title)}</div>
-        <div class="meter"><div class="meter-track"><div class="meter-fill mas" style="width:${U.pct(p, a.target)}%"></div></div><div style="text-align:center;margin-top:4px">${got ? '✅ ' + esc(U.fmtDate(got.at)) : p + ' / ' + a.target}</div></div></div>`; }).join('') + '</div>';
+    return strip + (QDU.Preview ? QDU.Preview.panel() : '') + groups.map((g) => `${g.name ? `<div class="section-head"><h2>📚 ${esc(g.name)}</h2></div>` : ''}<div class="lecture-grid">${g.cards.join('')}</div>`).join('');
   }
 
   /* ---------- actions ---------- */
@@ -172,7 +112,8 @@
     clearRemovedFav: () => { for (const id of Object.keys(App.state.favorites)) if (!App.content.qById.has(id)) delete App.state.favorites[id]; App.save(); App.render(); },
     deleteSession: async (b) => {
       const s = App.state.sessions[b.dataset.id]; if (!s) return;
-      const r = await App.dialog({ title: 'حذف الاختبار غير المكتمل؟', text: `سيتم حذف تقدمك في «${s.title}» (${Object.keys(s.answers).length} إجابة). الإجابات المحفوظة سابقًا في سجل الأخطاء والإتقان تبقى كما هي.`, buttons: [{ id: 'no', label: 'إلغاء' }, { id: 'yes', label: 'حذف', cls: 'danger' }] });
+      const r = await App.dialog({ icon: 'bin', tone: 'danger', title: 'تحذف هذا الاختبار؟', name: s.title, text: 'راح ينمسح تقدمك بهذا الاختبار. إنجازاتك وأخطاؤك المحفوظة تبقى مثل ما هي.', done: Object.keys(s.answers).length, total: s.qids.length,
+        buttons: [{ id: 'no', label: 'لا، خليه', cls: 'soft' }, { id: 'yes', label: 'احذفه', cls: 'danger', icon: 'bin' }] });
       if (r === 'yes') { delete App.state.sessions[s.id]; App.save(); App.render(); }
     }
   });

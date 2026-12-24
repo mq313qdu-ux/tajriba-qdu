@@ -1,4 +1,4 @@
-/* QDU trial results page: tiered hero, segmented ring, question map, redesigned review, layered celebrations. */
+/* QDU results page: tiered hero, segmented ring, question map, redesigned review, layered celebrations. */
 (function (g) {
   const QDU = g.QDU, U = QDU.util, C = QDU.core, Quiz = QDU.Quiz, esc = U.esc;
   const $ = (s) => document.querySelector(s), App = () => QDU.App;
@@ -22,19 +22,11 @@
     fail: `<svg viewBox="0 0 140 140" aria-hidden="true">${defs('#fff1e6', '#ffb088', '#c2410c')}<path d="M14 46c20-8 40-6 56 6 16-12 36-14 56-6v66c-20-7-40-5-56 6-16-11-36-13-56-6z" fill="url(#eB)"/><path d="M22 42c18-6 34-4 48 6v60c-14-9-30-11-48-6z" fill="#fff7ed"/><path d="M118 42c-18-6-34-4-48 6v60c14-9 30-11 48-6z" fill="url(#eA)"/><path d="M32 57c10-2 19-1 28 3M32 71c10-2 19-1 28 3M32 85c10-2 19-1 28 3M108 57c-10-2-19-1-28 3M108 71c-10-2-19-1-28 3" fill="none" stroke="#c2410c" stroke-width="4" stroke-linecap="round" opacity=".55"/>${star(97, 24, 13, '#fde047')}</svg>`
   };
   const TIER = {
-    perfect: { name: 'الدرجة الكاملة', say: ['برافو عليك! مبهورين بمستواك، تستاهل كل درجة.', 'عاشت إيدك يا بطل! هذا تعبك، وبيّن بالنتيجة.', 'إبداع! شغلك يرفع الراس، وفخورين بيك.', 'الله عليك! مستوى يخبّل، كمّل بهذا الحماس.'] },
-    excellent: { name: 'متفوق', say: ['مستوى عالي، باقيلك خطوة وتقفلها.', 'شغل مرتب كلش. راجع الغلط وتصير كاملة.', 'قريب كلش من الكاملة، كمّل بنفس النفس.'] },
+    perfect: { name: 'الدرجة الكاملة', say: ['برافو عليك! أبدعت بكل سؤال، وتستاهل الدرجة الكاملة.', 'عاشت إيدك يا بطل! هذا تعبك، وبيّن بالنتيجة.', 'إبداع! شغلك يرفع الراس، وفخورين بيك.', 'الله عليك! مستوى يخبّل، كمّل بهذا الحماس.'] },
+    excellent: { name: 'متفوق', say: ['مستوى عالي، باقيلك خطوة وتقفلها.'] },
     pass: { name: 'ناجح', say: ['أساسك زين، وشوية مراجعة ترفعك هواي.', 'ماشي صح. ركّز على أخطائك وارجع جرّب.', 'خوش بداية، المحاولة الجاية أعلى إن شاء الله.'] },
     fail: { name: 'تحتاج مراجعة', say: ['عادي، الغلط هنا أحسن من الغلط بالامتحان.', 'اقرا شرح أخطائك وارجع جرّب، راح تشوف الفرق.', 'كل سؤال غلطت بيه صار عندك شرحه، ابدي منه.'] }
   };
-  const PREVIEW = { 100: 1, 92: .92, 62: .62, 31: .31 };
-  // sample attempt for looking at each tier; it is never saved
-  function sample(id) {
-    const f = PREVIEW[id.replace('demo-', '')]; if (!f) return null;
-    const c = App().content, qs = c.questions, ok = Math.round(f * qs.length), miss = new Set(); for (let i = 0; miss.size < qs.length - ok; i++) miss.add((i * 5 + 2) % qs.length);
-    const items = qs.map((q, i) => ({ qid: q.id, lectureId: q.lectureId, text: q.text, options: q.options, correct: q.correct, choice: miss.has(i) ? (q.correct + 1) % q.options.length : q.correct, isCorrect: !miss.has(i), explanation: '' }));
-    return { id, preview: true, title: 'معاينة شكل النتيجة', kind: 'preview', correct: ok, wrong: qs.length - ok, total: qs.length, pct: U.pct(ok, qs.length), durationMs: 312000, completedAt: Date.now(), hintsUsed: f < .9 ? 2 : 0, retry: { total: qs.length - ok, fixed: Math.ceil((qs.length - ok) * .7) }, items };
-  }
   let shown = 0; // the preview walks through the sentences one by one
   const plural = (n, one, two, few, many) => (n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? `${n} ${few}` : `${n} ${many}`);
 
@@ -46,7 +38,7 @@
   }
 
   Quiz.results = function (id) {
-    const A = App(), a = A.state.attempts.find((x) => x.id === id) || sample(id); if (!a) return false;
+    const A = App(), a = A.state.attempts.find((x) => x.id === id) || (QDU.Preview && QDU.Preview.attempt(id)); if (!a) return false;
     const c = A.content, tier = C.rating(a.pct).key, T = TIER[tier], say = T.say[a.preview ? shown++ % T.say.length : [...String(a.id)].reduce((s, ch) => s + ch.charCodeAt(0), 0) % T.say.length];
     let run = 0, best = 0; a.items.forEach((i) => { run = i.isCorrect ? run + 1 : 0; best = Math.max(best, run); });
     const prev = a.full ? A.state.attempts.filter((x) => x.full && x.lectureId === a.lectureId && x.completedAt < a.completedAt).sort((x, y) => y.completedAt - x.completedAt)[0] : null;
@@ -141,9 +133,7 @@
       toggleWrongOnly: () => onlyWrong(!$('#reviewContainer').classList.contains('only-wrong')),
       rsJump: (b) => { openReview(true); onlyWrong(false); const el = $('#rq' + b.dataset.i); el.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }); el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); },
       rsParty: () => { const r = $('.rs'), e = $('.rs-emblem'); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); celebrate(r.dataset.tier); },
-      rsFix: (b) => { const a = App().state.attempts.find((x) => x.id === b.dataset.id); if (a) Quiz.startWith('mistakes', null, a.items.filter((i) => !i.isCorrect && App().content.qById.has(i.qid)).map((i) => i.qid), 'تدريب على الأخطاء'); },
-      rsPreview: (b) => App().go('#/results/demo-' + b.dataset.v)
+      rsFix: (b) => { const a = App().state.attempts.find((x) => x.id === b.dataset.id); if (a) Quiz.startWith('mistakes', null, a.items.filter((i) => !i.isCorrect && App().content.qById.has(i.qid)).map((i) => i.qid), 'تدريب على الأخطاء'); }
     });
   };
-  Quiz.previewPanel = () => `<div class="panel rs-preview"><b>شوف شكل النتيجة النهائية</b><span>للمعاينة بس، وما تنحسب بالسجل</span><div>${[['100', 'كاملة'], ['92', 'متفوق'], ['62', 'ناجح'], ['31', 'تحتاج مراجعة']].map(([v, l]) => `<button class="btn ghost sm" data-act="rsPreview" data-v="${v}">${l}</button>`).join('')}</div></div>`;
 })(window);

@@ -1,4 +1,4 @@
-/* QDU trial pages: achievements, history, mistakes, favorites, incomplete + one-time Instagram card. */
+/* QDU pages: achievements, history, mistakes, favorites, incomplete + one-time Instagram card. */
 (function (g) {
   const QDU = g.QDU, U = QDU.util, C = QDU.core, S = QDU.Storage, Quiz = QDU.Quiz, esc = U.esc, { ic, I } = Quiz.icons;
   const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)], App = () => QDU.App;
@@ -42,13 +42,20 @@
   const TIERS = ['', 'برونزي', 'فضي', 'ذهبي', 'ماسي'];
   const nameOf = (a) => (META[a.id] && META[a.id].title) || a.title;
   const medal = (id, got) => { const m = META[id]; return `<span class="pg-medal t${m.tier} ${got ? '' : 'off'}"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="m1" d="M50 4c3 0 6 1 8 2l27 15c5 3 8 8 8 14v30c0 6-3 11-8 14L58 94c-5 3-11 3-16 0L15 79c-5-3-8-8-8-14V35c0-6 3-11 8-14L42 6c2-1 5-2 8-2z"/><path class="m2" d="M50 14l31 18v36L50 86 19 68V32z"/><path class="m3" d="M50 14l31 18L19 68V32z"/></svg>${got ? m.icon : I.lock}</span>`; };
-  Pages.unlock = function (list) {
-    if (!list.length) return;
-    const el = document.createElement('div'); el.className = 'toast pg-unlock';
-    const top = list.slice().sort((a, b) => META[b.id].tier - META[a.id].tier)[0];
-    el.innerHTML = `${medal(top.id, true)}<div><small>إنجاز جديد، عاشت إيدك</small><b>${esc(nameOf(top))}</b>${list.length > 1 ? `<small>و${num(list.length - 1, 'إنجاز ثاني', 'إنجازين غيره', 'إنجازات غيره', 'إنجاز غيره')}</small>` : ''}</div>`;
-    $('#toasts').appendChild(el); setTimeout(() => el.remove(), 4500);
-  };
+  // unlock card: slides in from the top, one at a time; several achievements earned together share one card
+  const queue = []; let showing = false;
+  Pages.unlock = function (list) { if (list.length) { queue.push(list.map((a) => a.id)); if (!showing) nextUnlock(); } };
+  function nextUnlock() {
+    const ids = queue.shift(); showing = !!ids; if (!ids) return;
+    ids.sort((a, b) => META[b].tier - META[a].tier);
+    const top = ids[0], name = (id) => esc(nameOf(C.ACHIEVEMENTS.find((a) => a.id === id))), el = document.createElement('div'), many = ids.length > 1;
+    el.className = `pg-unlock t${META[top].tier} ${many ? 'many' : ''}`; el.setAttribute('role', 'status');
+    el.innerHTML = `<span class="pu-medal"><span class="pu-rays" aria-hidden="true"></span>${medal(top, true)}${Array.from({ length: 10 }, (_, i) => `<i style="--g:${i * 36}deg;--d:${(i % 3) * 60}ms"></i>`).join('')}</span>
+      <div class="pu-text"><small>${many ? `فتحت ${num(ids.length, 'إنجاز', 'إنجازين', 'إنجازات', 'إنجاز')}، عاشت إيدك!` : 'إنجاز جديد، عاشت إيدك!'}</small><b>${name(top)}</b>${many ? `<div class="pu-more">${ids.slice(1, 4).map((id) => `<span>${medal(id, true)}${name(id)}</span>`).join('')}${ids.length > 4 ? `<span>+${ids.length - 4}</span>` : ''}</div>` : '<p>انضاف لصفحة إنجازاتك</p>'}</div><button class="pu-x" aria-label="إغلاق">${I.x}</button><span class="pu-time" aria-hidden="true"></span>`;
+    document.body.appendChild(el);
+    let gone = false; const close = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => { el.remove(); nextUnlock(); }, 280); };
+    el.addEventListener('click', close); setTimeout(close, many ? 6500 : 5000);
+  }
 
   /* ---------- small builders ---------- */
   const ring = (pct, inner, cls) => `<span class="pg-ring ${cls || ''}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42"/><circle class="v" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="${Math.max(0, Math.min(100, pct))} 100"/></svg><span>${inner}</span></span>`;
@@ -145,26 +152,7 @@
         + (list.length > 1 ? `<div class="pg-cat"><h3>اختبارات ثانية تنتظرك</h3><div class="pg-cards">${list.slice(1).map((s) => { const y = info(s); return `<div class="item pg-ses">${ring(y.p, `<b>${Math.round(y.p)}%</b>`, 'pass')}<div class="pg-grow"><h4 dir="auto">${esc(s.title)}</h4><p><span>${left(y.left)}</span><span>${ago(s.updatedAt)}</span></p></div><div class="pg-sesbtn">${btn('resume', I.play, 'كمّل', 'main', `data-id="${esc(s.id)}"`)}${del(s, '')}</div></div>`; }).join('')}</div></div>` : ''));
     }
   };
-  Pages.render = (name) => P[name](Pages.demo ? sample() : App().state);
-
-  /* ---------- sample data for looking at the pages; lives in memory only ---------- */
-  function sample() {
-    const c = App().content, s = S.emptyState(), now = Date.now(), DAY = 864e5, L = lectures(), q = c.questions;
-    const at = (d, h) => now - d * DAY - h * 36e5;
-    [[0, 9, 50], [1, 8, 33], [0, 6, 75], [2, 5, 67], [3, 3, 100], [1, 2, 100], [2, 1, 100], [0, 0, 100]].forEach(([li, d, want], i) => {
-      const l = L[li % L.length], qq = c.byLecture.get(l.id), ok = Math.round(want * qq.length / 100), pct = U.pct(ok, qq.length);
-      s.attempts.push({ id: 'demo-' + (pct >= 100 ? 100 : pct >= 90 ? 92 : pct >= 50 ? 62 : 31), kind: 'lecture', full: true, lectureId: l.id, title: l.title, completedAt: at(d, 1), durationMs: 420000 - i * 32000, correct: ok, wrong: qq.length - ok, total: qq.length, pct, items: [] });
-    });
-    s.attempts.push({ id: 'demo-92', kind: 'mistakes', full: false, lectureId: null, title: 'تدريب على الأخطاء', completedAt: at(1, 3), durationMs: 95000, correct: 3, wrong: 0, total: 3, pct: 100, items: [] });
-    q.forEach((x, i) => { if (i < 11) s.latest[x.id] = { choice: i % 4 === 1 ? (x.correct + 1) % x.options.length : x.correct, isCorrect: i % 4 !== 1, at: at(1, 1) }; });
-    [[1, 4], [5, 2], [9, 1]].forEach(([i, n]) => { if (q[i]) s.mistakes[q[i].id] = { status: 'active', wrongCount: n, text: q[i].text, lectureId: q[i].lectureId }; });
-    [0, 3, 6, 8, 10].forEach((i, k) => { if (q[i]) s.mistakes[q[i].id] = { status: 'resolved', wrongCount: 1, resolvedAt: at(k, 1) }; });
-    [0, 5, 7, 9, 12].forEach((i) => { if (q[i]) s.favorites[q[i].id] = { at: now }; });
-    [0, 1, 2, 3, 5, 6, 8, 9].forEach((d) => C.addActivity(s, now - d * DAY)); s.runs.best = 18;
-    L.slice(0, 3).forEach((l, i) => { const qq = c.byLecture.get(l.id), a = {}; qq.slice(0, Math.max(1, qq.length - 1 - (i % 2))).forEach((x, j) => { a[x.id] = { choice: x.correct, isCorrect: j !== 1 }; }); s.sessions['demo' + i] = { id: 'demo' + i, title: l.title, kind: 'lecture', qids: qq.map((x) => x.id), answers: a, elapsedMs: 74000 + i * 21000, updatedAt: at(i, 1) }; });
-    C.evaluateAchievements(s, now); Object.values(s.achievements).forEach((a, i) => { a.at = at(i % 8, 1); });
-    return s;
-  }
+  Pages.render = (name) => P[name](Pages.demo ? QDU.Preview.state() : App().state);
 
   /* ---------- Instagram card: shown once per device to a new visitor, on the home page only ---------- */
   const KEY = 'qdu-insta', flag = (v) => { try { if (v === undefined) return localStorage.getItem(KEY); localStorage.setItem(KEY, v); return v; } catch (e) { return 'seen'; } };
@@ -203,9 +191,7 @@
         $$('.pg-day').forEach((d) => d.classList.toggle('hidden', !d.querySelector('.item:not(.hidden)')));
         const n = $('#pgCount'), k = $$('.pg-q:not(.hidden)').length; if (n) n.textContent = A.route.name === 'mistakes' ? `درّبني على ${k === 1 ? 'سؤال واحد' : qs(k)}` : b.dataset.v === 'all' ? 'اختبرني بالمفضلة' : `اختبرني بـ ${qs(k)}`;
       },
-      pgDemo: (b) => { Pages.demo = true; A.go('#/' + b.dataset.v); },
-      pgExit: () => { Pages.demo = false; A.render(); },
-      pgInsta: () => Pages.insta()
+      pgExit: () => { Pages.demo = false; A.render(); }
     });
     $('#view').addEventListener('click', (e) => {
       const b = e.target.closest('[data-act]');
@@ -215,6 +201,4 @@
     window.addEventListener('hashchange', () => { if (/^#?\/?$/.test(location.hash)) Pages.demo = false; const ig = $('#igCard'); if (ig && location.hash.includes('/quiz/')) ig.remove(); });
     instaOnce();
   };
-  const basePanel = Quiz.previewPanel;
-  Quiz.previewPanel = () => basePanel() + `<div class="panel rs-preview"><b>شوف الصفحات الجديدة</b><span>ببيانات تجريبية، وما تأثر على بياناتك</span><div>${[['achievements', 'الإنجازات'], ['history', 'السجل'], ['mistakes', 'الأخطاء'], ['favorites', 'المفضلة'], ['incomplete', 'غير المكتملة']].map(([v, l]) => `<button class="btn ghost sm" data-act="pgDemo" data-v="${v}">${l}</button>`).join('')}<button class="btn ghost sm" data-act="pgInsta">نافذة الانستا</button></div></div>`;
 })(window);

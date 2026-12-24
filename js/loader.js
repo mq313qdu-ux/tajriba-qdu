@@ -62,8 +62,8 @@
         enrichment.set(qid, Object.assign({}, enrichment.get(qid) || {}, v));
       }
     }
-    // trial: questions with extras get a hidden twin id used when the question comes back in the same quiz
-    for (const q of questions) { const e = enrichment.get(q.id); if (e && e.x) { qById.set(q.id + '~r', Object.assign({}, q, { id: q.id + '~r', retryOf: q.id })); enrichment.set(q.id + '~r', e); } }
+    // every question gets a hidden twin id, used when a wrongly answered question comes back once in the same quiz
+    for (const q of questions) { qById.set(q.id + '~r', Object.assign({}, q, { id: q.id + '~r', retryOf: q.id })); if (enrichment.has(q.id)) enrichment.set(q.id + '~r', enrichment.get(q.id)); }
     return { subject, lectures, lectureById, questions, qById, byLecture, enrichment, warnings };
   }
 

@@ -9,6 +9,9 @@
   const App = () => QDU.App;
   const st = () => App().state, content = () => App().content;
   const curQ = () => content().qById.get(session.qids[session.idx]);
+  const svg = (d) => `<svg class="ri" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const ic = { ok: svg('<path d="M4.5 12.5l5 5L19.5 7"/>'), no: svg('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>'), again: svg('<path d="M4 12a8 8 0 0 1 13.700-5.600L20 8.500M20 4v4.500h-4.500M20 12a8 8 0 0 1-13.700 5.600L4 15.500M4 20v-4.500h4.500"/>'),
+    key: svg('<circle cx="8" cy="15.500" r="4.500"/><path d="M11.500 12.500L20 4M16 8l3 3"/>'), bulb: svg('<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.6.500 1 1.200 1 2.100h5c0-.9.4-1.600 1-2.100A6 6 0 0 0 12 3z"/>'), save: svg('<path d="M7 4h10a1.500 1.500 0 0 1 1.500 1.500V20L12 16l-6.500 4V5.500A1.500 1.500 0 0 1 7 4z"/>') };
   const resetUi = () => { ui = { gl: null, sym: -1, sel: -1, why: false, fresh: false, settingsOpen: ui.settingsOpen || false }; };
 
   /* ---------- time / autosave ---------- */
@@ -31,8 +34,8 @@
     const lid = lectureId == null ? null : lectureId;
     const ex = Object.values(st().sessions).find((s) => s.kind === kind && s.lectureId === lid);
     if (ex) {
-      const r = await A.dialog({ title: 'لديك اختبار غير مكتمل', text: `«${ex.title}» — أُجيب عن ${Object.keys(ex.answers).length} من ${ex.qids.length}. هل تريد الاستكمال أم البدء من جديد (يحذف التقدم السابق)؟`,
-        buttons: [{ id: 'cancel', label: 'إلغاء' }, { id: 'new', label: 'بدء جديد', cls: 'danger' }, { id: 'resume', label: 'استكمال', cls: 'primary' }] });
+      const r = await A.dialog({ icon: 'play', title: 'عندك اختبار ما كملته', name: ex.title, text: 'تكمله من نفس السؤال، لو تبدأ من جديد؟ البداية الجديدة تمسح تقدمك بهذا الاختبار.', done: Object.keys(ex.answers).length, total: ex.qids.length, time: ex.elapsedMs,
+        buttons: [{ id: 'resume', label: 'كمّل من وين ما وگفت', cls: 'primary', icon: 'play' }, { id: 'new', label: 'ابدأ من جديد', cls: 'soft', icon: 'again' }, { id: 'cancel', label: 'إلغاء', cls: 'plain' }] });
       if (r === 'resume') return A.go('#/quiz/' + ex.id);
       if (r !== 'new') return;
       delete st().sessions[ex.id];
@@ -91,6 +94,7 @@
     const ans = session.answers[q.id], n = session.qids.length, idx = session.idx, last = idx === n - 1;
     const tr = trData(en), mode = set.translate, showQ = mode === 'question' || mode === 'both', showO = mode === 'options' || mode === 'both';
     const x = en.x || null, isFav = !!s.favorites[q.retryOf || q.id], removed = removedOf(q), head = lectureHead();
+    const keys = en.key || (x && x.key) || [], marked = !!ans && keys.length > 0 && (!ans.isCorrect || !!x); // the key phrase lights up after a wrong answer
     const optHtml = q.options.map((o, i) => {
       const cls = ['option-btn'], isRem = removed.includes(i);
       if (isRem) cls.push('removed');
@@ -104,7 +108,7 @@
     if (showO && !(tr && Array.isArray(tr.options) && tr.options.length)) trBlock += `<div class="tr-note">لا تتوفر ترجمة للاختيارات بعد.</div>`;
 
     let extra = '';
-    if (ans && !ans.isCorrect) extra += `<div class="feedback-box error">❌ الإجابة الصحيحة: <span class="ltr-tag" dir="ltr">${U.letter(q.correct)}) ${esc(q.options[q.correct])}</span><br>${en.explanation ? esc(en.explanation) : 'لا يتوفر شرح لهذا السؤال بعد.'}</div>`;
+    if (ans && !ans.isCorrect) extra += feedbackHtml(q, en, marked);
     if (ans && x) extra += X.after(x, ans, ui, q);
     if (ans && ui.why) extra += whyHtml(q, en);
 
@@ -131,8 +135,8 @@
         <button class="chip ${playing ? 'on' : ''}" data-act="qTts" ${ttsOk ? '' : 'disabled'}>${playing ? '⏹ إيقاف' : '🔊 قراءة'}</button>
       </div>
       <div class="question-section">
-        ${q.retryOf ? '<div class="x-retry">🔁 رجعلك هذا السؤال، ركّز عليه هالمرة</div>' : ''}
-        <div class="question-header"><div class="question-text q-text" dir="ltr" lang="en"><span class="q-num">${idx + 1}.</span> ${x ? X.text(q.text, x, !!ans, ui.gl) : esc(q.text)}</div></div>
+        ${q.retryOf ? `<div class="x-retry">${ic.again}<span>رجعلك هذا السؤال، ركّز عليه هالمرة</span></div>` : ''}
+        <div class="question-header"><div class="question-text q-text" dir="ltr" lang="en"><span class="q-num">${idx + 1}.</span> ${X.text(q.text, { key: keys, gloss: x && x.gloss }, marked, ui.gl)}</div></div>
         ${x ? X.gloss(x, ui.gl) : ''}${x && x.clues ? X.clues(x, (session.clues || {})[q.id] || 1, !!ans) : ''}
         ${trBlock}
         <div class="options-container">${optHtml}</div>
@@ -144,13 +148,22 @@
 
   function whyHtml(q, en) {
     const why = en.why || {}, wrong = why.wrong || {};
-    const corr = why.correct || en.explanation;
-    const items = q.options.map((o, i) => (i !== q.correct && wrong[i] ? `<li><span class="ltr-tag">${U.letter(i)})</span> ${esc(wrong[i])}</li>` : '')).join('');
-    const missingSome = q.options.some((o, i) => i !== q.correct && !wrong[i]);
-    return `<div class="why-box"><h4>🧠 لماذا هذه الإجابة؟</h4>
-      <p><b>الإجابة الصحيحة <span class="ltr-tag">${U.letter(q.correct)})</span>:</b> ${corr ? esc(corr) : 'لا يتوفر تعليل لهذه الإجابة بعد.'}</p>
-      ${items ? `<b>سبب عدم صحة البدائل:</b><ul>${items}</ul>` : ''}
-      ${missingSome ? `<p style="margin:0;opacity:.8">${items ? 'لم يُضف شرح لباقي البدائل بعد.' : 'لم يُضف شرح للبدائل الأخرى بعد.'}</p>` : ''}</div>`;
+    const given = session.answers[q.id], same = !!given && !given.isCorrect && corrIs(why.correct, en.explanation); // the box above already says it
+    const corr = why.correct || en.explanation, wr = q.options.map((o, i) => [o, i]).filter(([, i]) => i !== q.correct && wrong[i]), miss = q.options.length - 1 - wr.length;
+    return `<div class="why-box"><h4>${ic.bulb}لماذا هذه الإجابة؟</h4>
+      <div class="why-ok"><i>${ic.ok}</i><div><small>الإجابة الصحيحة</small><b dir="ltr">${U.letter(q.correct)}) ${esc(q.options[q.correct])}</b>${same ? '' : `<p>${corr ? esc(corr) : 'لا يتوفر تعليل لهذه الإجابة بعد.'}</p>`}</div></div>
+      ${wr.length ? `<h5>ليش الباقي غلط؟</h5><ul>${wr.map(([o, i]) => `<li><i>${U.letter(i)}</i><div><b dir="ltr">${esc(o)}</b><p>${esc(wrong[i])}</p></div></li>`).join('')}</ul>` : ''}
+      ${miss ? `<p class="why-miss">${wr.length ? 'لم يُضف شرح لباقي البدائل بعد.' : 'لم يُضف شرح للبدائل الأخرى بعد.'}</p>` : ''}</div>`;
+  }
+
+  const corrIs = (w, e) => !!e && (!w || w.trim() === e.trim());
+  function feedbackHtml(q, en, marked) {
+    const first = session.qids.find((id) => session.answers[id] && !session.answers[id].isCorrect) === q.id; // explain the yellow colour once per quiz
+    const back = session.qids.includes(q.id + '~r') && !session.answers[q.id + '~r'];
+    return `<div class="fx" role="status"><div class="fx-ans"><i>${ic.ok}</i><div><small>الإجابة الصحيحة</small><b dir="ltr">${U.letter(q.correct)}) ${esc(q.options[q.correct])}</b></div></div>
+      <div class="fx-ex"><h4>${ic.bulb}الشرح</h4><p>${en.explanation ? esc(en.explanation) : 'لا يتوفر شرح لهذا السؤال بعد.'}</p></div>
+      ${marked && first ? `<div class="fx-note key">${ic.key}<span>الكلمة <mark class="x-key">المفتاح</mark> ملونة بالسؤال، هي اللي تدلك على الجواب.</span></div>` : ''}
+      ${q.retryOf ? `<div class="fx-note">${ic.save}<span>بقى بقسم الأخطاء، تدرب عليه من هناك بأي وقت.</span></div>` : back ? `<div class="fx-note">${ic.again}<span>راح يرجعلك هذا السؤال بعد شوية حتى تصححه.</span></div>` : ''}</div>`;
   }
 
   /* ---------- navigation inside quiz ---------- */
@@ -160,9 +173,9 @@
     const r = C.recordAnswer(st(), content(), session, q.id, i, Date.now());
     if (!r.ok) return;
     const x = (content().enrichment.get(q.id) || {}).x;
-    if (x && !q.retryOf) {
-      const guess = !!(session.guess || {})[q.id]; session.answers[q.id].guess = guess;
-      if (!r.isCorrect || guess) session.qids.splice(Math.min(session.idx + 3, session.qids.length), 0, q.id + '~r');
+    if (!q.retryOf) { // a wrong answer returns the question once, two questions later; the first answer is the one that counts
+      const guess = !!x && !!(session.guess || {})[q.id]; if (guess) session.answers[q.id].guess = true;
+      if ((!r.isCorrect && App().site.retryWrong !== false) || guess) session.qids.splice(Math.min(session.idx + 3, session.qids.length), 0, q.id + '~r');
     }
     ui.sel = i; ui.fresh = true; ui.gl = null; persist();
     QDU.Pages.unlock(r.newAchievements);
@@ -233,8 +246,9 @@
       qExit: async () => {
         cancelAdvance();
         if (!Quiz.hasUnsaved()) { delete st().sessions[session.id]; App().save(); session = null; return App().go('#/'); }
-        const r = await App().dialog({ title: 'اختبارك غير مكتمل', text: 'تم حفظ تقدمك تلقائيًا، ويمكنك استكمال الاختبار لاحقًا من صفحة «غير المكتملة». هل تريد الخروج الآن؟',
-          buttons: [{ id: 'stay', label: 'متابعة الاختبار', cls: 'primary' }, { id: 'exit', label: 'حفظ والخروج' }] });
+        const d = session.qids.filter((id) => session.answers[id]).length;
+        const r = await App().dialog({ icon: 'door', title: 'تريد تطلع من الاختبار؟', text: 'تقدمك محفوظ، وتلگاه بصفحة «غير المكتملة» ترجعله بأي وقت.', done: d, total: session.qids.length,
+          buttons: [{ id: 'stay', label: 'أكمل الاختبار', cls: 'primary', icon: 'play' }, { id: 'exit', label: 'احفظ واطلع', cls: 'soft', icon: 'save' }] });
         if (r === 'exit') App().go('#/');
       },
       retake: (b) => {

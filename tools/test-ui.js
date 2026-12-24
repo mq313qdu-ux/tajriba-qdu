@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path'), assert = require('assert');
 const { JSDOM } = require('jsdom');
 const ROOT = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
+const scripts = [...html.matchAll(/<script src="([^"?]+)[^"]*"/g)].map((m) => m[1]);
 const stripped = html.replace(/<script[^>]*src[^>]*><\/script>/g, '');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let pass = 0;
@@ -40,7 +40,7 @@ async function open(query, store, voices, contentMode = 'fixture') {
   }
   await new Promise((r) => (w.document.readyState === 'complete' ? r() : w.addEventListener('load', r)));
   for (const s of scripts) { try { w.eval(fs.readFileSync(path.join(ROOT, s), 'utf8')); } catch (e) { throw new Error(s + ': ' + e.message); } }
-  await w.QDU.boot(); await sleep(20);
+  await w.QDU.boot(); if (!w.__retry) w.QDU.App.site.retryWrong = false; await sleep(20);
   const $ = (s) => w.document.querySelector(s), $$ = (s) => [...w.document.querySelectorAll(s)];
   const key = (k, o) => { const e = new w.KeyboardEvent('keydown', Object.assign({ key: k, bubbles: true, cancelable: true }, o)); w.document.dispatchEvent(e); return e; };
   const keyup = (k) => w.document.dispatchEvent(new w.KeyboardEvent('keyup', { key: k, bubbles: true }));
@@ -95,7 +95,8 @@ const CORRECT = { 'demo-l1': [2, 2, 1], 'demo-l2': [1, 3, 2] };
       assert.deepEqual(p.$$('.opt-tr').map(x => x.textContent), Array.from(en.translation.options), q.id);
       assert.ok(en.explanation && /[\u0600-\u06ff]/.test(en.explanation), q.id);
       ansIdx(p, (q.correct + 1) % q.options.length);
-      assert.ok(p.$('.feedback-box').textContent.includes(en.explanation), q.id);
+      assert.ok(p.$('.fx').textContent.includes(en.explanation), q.id);
+      if (!en.x) assert.ok(p.$('.q-text .x-key'), 'key phrase: ' + q.id); assert.equal(p.$('.q-text').textContent.trim(), '1. ' + q.text, q.id);
       assert.ok(p.$$('.option-btn')[q.correct].classList.contains('correct'), q.id);
       p.act('qWhy');
       assert.equal(p.$$('.why-box li').length, q.options.length - 1, q.id);
@@ -126,7 +127,7 @@ const CORRECT = { 'demo-l1': [2, 2, 1], 'demo-l2': [1, 3, 2] };
   await t('wrong answer: shows correct + explanation, no auto-advance until Next; back restores; no re-scoring', async () => {
     const p = await open('?demo=1'); await startLec(p, 1); ansIdx(p, 2); await p.sleep(800);
     ansIdx(p, 0); const b = p.$$('.option-btn'); assert.ok(b[0].classList.contains('incorrect')); assert.ok(b[2].classList.contains('correct') && !b[0].classList.contains('correct'));
-    assert.ok(p.$('.feedback-box').textContent.includes('الإجابة الصحيحة')); await p.sleep(1000); assert.ok(p.counter().includes('2 من 3'), 'no auto advance on wrong');
+    assert.ok(p.$('.fx').textContent.includes('الإجابة الصحيحة')); await p.sleep(1000); assert.ok(p.counter().includes('2 من 3'), 'no auto advance on wrong');
     p.act('qPrev'); assert.ok(p.counter().includes('1 من 3')); assert.ok(p.$$('.option-btn')[2].classList.contains('correct')); assert.ok(p.$$('.option-btn').every((x) => x.disabled));
     await p.sleep(800); assert.ok(p.counter().includes('1 من 3'), 'no auto-advance when revisiting');
     ansIdx(p, 1); assert.equal(Object.keys(p.state().latest).length, 2); assert.equal(p.state().runs.correct, 0);
